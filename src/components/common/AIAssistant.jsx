@@ -16,6 +16,11 @@ export default function AIAssistant() {
   ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [hasMoved, setHasMoved] = useState(false);
+  const dragStart = useRef({ x: 0, y: 0 });
+  const initialPos = useRef({ x: 0, y: 0 });
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -23,6 +28,48 @@ export default function AIAssistant() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isTyping]);
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (!isDragging) return;
+      
+      const dx = e.clientX - dragStart.current.x;
+      const dy = e.clientY - dragStart.current.y;
+      
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+        setHasMoved(true);
+      }
+      
+      setPosition({
+        x: initialPos.current.x + dx,
+        y: initialPos.current.y + dy
+      });
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
+
+  const handleMouseDown = (e) => {
+    // Only allow left click
+    if (e.button !== 0) return;
+    
+    setIsDragging(true);
+    setHasMoved(false);
+    dragStart.current = { x: e.clientX, y: e.clientY };
+    initialPos.current = { ...position };
+  };
 
   const handleSend = async (text) => {
     const messageText = text || input;
@@ -56,12 +103,21 @@ export default function AIAssistant() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999] font-sans">
+    <div 
+      className="fixed bottom-6 right-6 z-[9999] font-sans"
+      style={{ 
+        transform: `translate(${position.x}px, ${position.y}px)`,
+        cursor: isDragging ? 'grabbing' : 'auto'
+      }}
+    >
       {/* Floating Button */}
       {!isOpen && (
         <button
-          onClick={() => setIsOpen(true)}
-          className="w-16 h-16 rounded-2xl bg-brand-600 text-white shadow-2xl shadow-brand-600/40 flex items-center justify-center hover:scale-110 transition-all group"
+          onMouseDown={handleMouseDown}
+          onClick={(e) => {
+            if (!hasMoved) setIsOpen(true);
+          }}
+          className="w-16 h-16 rounded-2xl bg-brand-600 text-white shadow-2xl shadow-brand-600/40 flex items-center justify-center hover:scale-110 transition-all group cursor-grab active:cursor-grabbing select-none"
         >
           <div className="absolute -top-2 -right-2 w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center text-[10px] font-black animate-bounce border-2 border-white">1</div>
           <Bot size={28} className="group-hover:rotate-12 transition-transform" />
@@ -72,7 +128,10 @@ export default function AIAssistant() {
       {isOpen && (
         <div className="w-[380px] h-[550px] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-3xl border border-slate-100 dark:border-slate-800 flex flex-col overflow-hidden animate-slide-up">
           {/* Header */}
-          <div className="p-6 bg-brand-600 text-white flex items-center justify-between">
+          <div 
+            onMouseDown={handleMouseDown}
+            className="p-6 bg-brand-600 text-white flex items-center justify-between cursor-grab active:cursor-grabbing select-none"
+          >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-md">
                 <Sparkles size={20} />
@@ -85,7 +144,13 @@ export default function AIAssistant() {
                 </div>
               </div>
             </div>
-            <button onClick={() => setIsOpen(false)} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+            <button 
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+              }} 
+              className="p-2 hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+            >
               <X size={20} />
             </button>
           </div>
