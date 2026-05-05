@@ -72,7 +72,6 @@ api.interceptors.response.use(
 
     console.error(`[API Error ${status}]`, body || error.message);
 
-    // 🔐 AUTH HANDLING
     if (status === 401) {
       if (!error.config?.url?.includes("/api/auth/login")) {
         sessionStorage.removeItem("token");
@@ -83,13 +82,11 @@ api.interceptors.response.use(
       }
     }
 
-    // 🚫 AUTHORIZATION ERROR
     else if (status === 403) {
-      console.warn("Access denied (403):", error.config?.url);
+      console.warn("Access de    nied (403):", error.config?.url);
       toast.error("Access denied. Permission required.");
     }
 
-    // ❌ GENERAL ERROR
     else {
       toast.error(message);
     }
@@ -148,9 +145,9 @@ export const authAPI = {
   getUser: (email) => api.get("/api/auth/user", { params: { email } }),
   
   // ADMIN
-  adminGetAllUsers: (params) => api.get("/api/auth/admin/users", { params }),
-  adminDeleteUser: (id) => api.delete(`/api/auth/admin/users/${id}`),
-  adminUpdateRole: (id, role) => api.put(`/api/auth/admin/users/${id}/role`, null, { params: { role } }),
+  adminGetAllUsers: (params) => api.get("/api/admin/users", { params }),
+  adminDeleteUser: (id) => api.delete(`/api/admin/users/${id}`),
+  adminUpdateRole: (id, role) => api.put(`/api/admin/users/${id}/role`, null, { params: { role } }),
 };
 
 /* =========================
